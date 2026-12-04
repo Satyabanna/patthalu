@@ -210,57 +210,59 @@ export function Table({
       </div>
       <span className="felt-brand">Patthalu</span>
 
-      {isPoker &&
-        opponents.map((p, i) => {
-          const s = pk.seats.find((x) => x.id === p.id)!;
+      <div className="opponents">
+        {isPoker &&
+          opponents.map((p, i) => {
+            const s = pk.seats.find((x) => x.id === p.id)!;
+            return (
+              <Seat
+                key={p.id}
+                player={p}
+                at={positions[i]}
+                isTurn={current === p.id}
+                pill={
+                  <>
+                    <Icon.chip /> {s.stack}
+                    {s.committed > 0 && <span style={{ color: 'var(--gold)' }}> · bet {s.committed}</span>}
+                  </>
+                }
+                cardCount={s.folded ? 0 : 2}
+                status={s.folded ? 'folded' : s.allIn ? 'all-in' : null}
+                dealer={pk.seats[pk.button].id === p.id}
+                lastEvent={lastBy(p.id)}
+                clock={turnClock}
+              />
+            );
+          })}
+
+        {!isPoker && opponents.map((p, i) => {
+          const seatState = isTeenPatti ? tp.seats.find((s) => s.id === p.id)! : dd.seats.find((s) => s.id === p.id)!;
+          const status: SeatStatus = isTeenPatti ? ((s) => (s.packed ? 'packed' : s.seen ? 'seen' : 'blind'))(seatState as TeenPattiState['seats'][number]) : null;
+          const total = totals[p.id] ?? 0;
+          const pill = isTeenPatti ? (
+            <>
+              <Icon.chip /> {STARTING_CHIPS + total} · in {(seatState as TeenPattiState['seats'][number]).contributed}
+            </>
+          ) : (
+            <>
+              <Icon.trophy /> {total} pts
+            </>
+          );
           return (
             <Seat
               key={p.id}
               player={p}
               at={positions[i]}
               isTurn={current === p.id}
-              pill={
-                <>
-                  <Icon.chip /> {s.stack}
-                  {s.committed > 0 && <span style={{ color: 'var(--gold)' }}> · bet {s.committed}</span>}
-                </>
-              }
-              cardCount={s.folded ? 0 : 2}
-              status={s.folded ? 'folded' : s.allIn ? 'all-in' : null}
-              dealer={pk.seats[pk.button].id === p.id}
+              pill={pill}
+              cardCount={isTeenPatti ? 3 : seatState.hand.length}
+              status={status}
               lastEvent={lastBy(p.id)}
               clock={turnClock}
             />
           );
         })}
-
-      {!isPoker && opponents.map((p, i) => {
-        const seatState = isTeenPatti ? tp.seats.find((s) => s.id === p.id)! : dd.seats.find((s) => s.id === p.id)!;
-        const status: SeatStatus = isTeenPatti ? ((s) => (s.packed ? 'packed' : s.seen ? 'seen' : 'blind'))(seatState as TeenPattiState['seats'][number]) : null;
-        const total = totals[p.id] ?? 0;
-        const pill = isTeenPatti ? (
-          <>
-            <Icon.chip /> {STARTING_CHIPS + total} · in {(seatState as TeenPattiState['seats'][number]).contributed}
-          </>
-        ) : (
-          <>
-            <Icon.trophy /> {total} pts
-          </>
-        );
-        return (
-          <Seat
-            key={p.id}
-            player={p}
-            at={positions[i]}
-            isTurn={current === p.id}
-            pill={pill}
-            cardCount={isTeenPatti ? 3 : seatState.hand.length}
-            status={status}
-            lastEvent={lastBy(p.id)}
-            clock={turnClock}
-          />
-        );
-      })}
+      </div>
 
       {isPoker ? (
         <>

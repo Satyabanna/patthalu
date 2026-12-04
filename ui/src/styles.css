@@ -102,27 +102,6 @@ button {
     radial-gradient(ellipse at 50% 30%, var(--room-hi), var(--room) 60%, var(--room-lo));
 }
 
-.rotate-hint {
-  display: none;
-}
-
-@media (orientation: portrait) and (max-width: 760px) {
-  .rotate-hint {
-    display: block;
-    position: fixed;
-    left: 16px;
-    right: 16px;
-    bottom: 16px;
-    padding: 10px 14px;
-    border-radius: 14px;
-    background: var(--pill);
-    border: 1px solid var(--pill-line);
-    text-align: center;
-    font-size: 14px;
-    z-index: 50;
-  }
-}
-
 /* ---------- Top bar ---------- */
 .topbar {
   position: absolute;
@@ -2171,4 +2150,193 @@ button {
 
 .online .room-code b {
   font-size: 64px;
+}
+
+/* Portrait play uses the viewport directly instead of shrinking the desktop stage. */
+.opponents { display: contents; }
+
+@media (orientation: portrait) and (max-width: 760px) {
+  .stage {
+    inset: 0;
+    width: auto;
+    height: auto;
+    transform: none !important;
+  }
+
+  .room {
+    overflow: auto;
+    padding: max(14px, env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom));
+  }
+
+  .lobby {
+    position: relative;
+    min-height: 100%;
+    padding: 16px 0;
+    gap: 16px;
+  }
+
+  .logo { gap: 12px; }
+  .logo__fan { width: 62px; height: 76px; flex: none; }
+  .logo__fan .pcard { left: 5px; width: 42px; height: 58px; }
+  .logo h1 { font-size: clamp(44px, 13vw, 68px); }
+  .logo p, .lobby__foot { font-size: 14px; }
+  .lobby__foot { margin: 0; text-align: center; }
+
+  .games, .setup {
+    width: min(100%, 500px);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+  }
+
+  .game-tile { width: 100%; height: 154px; border-radius: 18px; }
+  .game-tile__art { top: 7px; height: 90px; scale: .48; transform-origin: top center; }
+  .game-tile__body { inset: auto 12px 12px; }
+  .game-tile__body h2 { font-size: 20px; }
+  .game-tile__body p { font-size: 13px; line-height: 1.15; margin-top: 4px; }
+  .game-tile__check { top: 12px; right: 12px; width: 22px; height: 22px; font-size: 14px; }
+  .setup .stepper { grid-column: 1 / -1; justify-content: center; }
+  .setup .toggle { grid-column: 1 / -1; justify-self: center; }
+  .stepper { gap: 6px; padding: 4px 10px; font-size: 16px; }
+  .stepper button { width: 44px; height: 44px; }
+
+  .gbtn, .gbtn--compact, .gbtn--start, .gbtn--friends, .gbtn--deal {
+    min-width: 0;
+    min-height: 48px;
+    height: auto;
+    padding: 8px 10px;
+    font-size: 19px;
+    white-space: normal;
+    border-radius: 14px;
+  }
+  .gbtn small { font-size: 11px; }
+
+  .online__head, .field--name, .online__cards { width: min(100%, 500px); }
+  .online__title { font-size: 28px; line-height: 1.05; }
+  .field--name input, .code-input { width: 100%; font-size: 20px; padding: 8px 12px; }
+  .online__cards { flex-direction: column; gap: 12px; }
+  .online .panel { width: 100%; min-width: 0; gap: 10px; padding: 14px; border-width: 3px; }
+  .panel h2 { font-size: 23px; }
+  .panel p { font-size: 16px; line-height: 1.3; }
+  .room-code, .room-code__link { max-width: 100%; }
+  .room-code__link { flex-wrap: wrap; justify-content: center; padding: 8px; }
+  .room-code__link code { width: 100%; overflow-wrap: anywhere; text-align: center; font-size: 13px; }
+  .room-code__link button, .chip-btn { min-height: 44px; }
+  .settings .chips-row { flex-wrap: wrap; }
+
+  .table-rail, .felt-brand, .flight { display: none; }
+  .topbar {
+    position: relative;
+    inset: auto;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .topbar__title strong { font-size: 19px; }
+  .topbar__title span { font-size: 12px; }
+  .round-btn { width: 44px; height: 44px; flex: none; }
+  .round-btn svg { width: 22px; height: 22px; }
+  .topbar .toggle { order: 1; }
+  .bank { gap: 4px; padding: 4px 8px; }
+  .bank svg { display: none; }
+  .bank b { font-size: 17px; }
+  .bank small { font-size: 10px; }
+
+  .opponents {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(62px, 1fr));
+    align-items: start;
+    gap: 6px;
+    padding: 10px 6px;
+    border-radius: 16px 16px 0 0;
+    background: var(--felt-lo);
+  }
+  .seat {
+    position: relative;
+    inset: auto !important;
+    transform: none;
+    width: auto;
+    min-width: 0;
+    gap: 4px;
+  }
+  .seat__name, .seat__pill { max-width: 100%; font-size: 12px; }
+  .seat__pill { white-space: normal; text-align: center; padding: 2px 4px; line-height: 1.15; }
+  .seat__fan, .seat .bubble { display: none; }
+  .seat .avatar, .me .avatar { width: 42px; height: 42px; font-size: 19px; }
+
+  .center, .board, .pot {
+    position: relative;
+    inset: auto;
+    transform: none;
+    width: 100%;
+    justify-content: center;
+    gap: 18px;
+    padding: 14px 8px;
+    border-radius: 0 0 16px 16px;
+    background: linear-gradient(var(--felt-lo), var(--felt));
+  }
+  .pot { gap: 6px; }
+  .board__cards { gap: 4px; }
+  .board__cards > * { width: clamp(42px, 13vw, 68px); height: auto; aspect-ratio: 5 / 7; }
+  .center .pcard, .center .empty-slot { width: 66px; height: 92px; }
+  .center .deck, .center .deck__stack, .center .discard-stack { width: 66px; height: 92px; }
+  .center { padding-bottom: 34px; gap: 28px; }
+  .center .pile:first-child { margin-left: 26px; }
+  .center .pile__caption { bottom: -24px; font-size: 12px; letter-spacing: .4px; }
+  .center .deck__wild { left: -25px; }
+  .hint {
+    position: relative;
+    inset: auto !important;
+    transform: none;
+    white-space: normal;
+    text-align: center;
+    margin: 10px 0 0;
+    font-size: 15px;
+  }
+  .hand {
+    position: relative;
+    inset: auto !important;
+    transform: none !important;
+    justify-content: safe center;
+    gap: 14px;
+    overflow-x: auto;
+    padding: 34px 8px 8px;
+    scrollbar-width: thin;
+  }
+  .hand-group { flex: none; }
+  .hand .pcard { width: 62px; height: 88px; }
+  .hand .hand-card { margin-left: -22px; }
+  .hand .hand-card:first-child { margin-left: 0; }
+  .group-label { font-size: 12px; }
+
+  .actionbar {
+    position: relative;
+    inset: auto;
+    margin: 8px 0 48px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    gap: 8px;
+  }
+  .actionbar__side { width: auto; min-width: 0; display: grid; gap: 8px; justify-content: stretch; }
+  .me { grid-row: 1; grid-column: 1 / -1; justify-self: center; }
+  .me__score small { font-size: 10px; }
+  .me__score b { font-size: 22px; }
+
+  .scrim { position: fixed; padding: 14px; }
+  .modal { width: min(100%, 500px); max-height: 90dvh; padding: 16px; }
+  .modal h2 { font-size: 26px; }
+  .modal__actions { flex-wrap: wrap; }
+  .insight { position: relative; inset: auto !important; width: auto; margin-bottom: 16px; }
+  .toast { position: fixed; inset: auto 12px 12px; font-size: 15px; }
+  .chat { position: fixed; inset: auto 12px max(12px, env(safe-area-inset-bottom)) auto; }
+  .chat__panel {
+    position: absolute;
+    inset: auto 0 52px auto;
+    width: min(340px, calc(100vw - 24px));
+    height: min(470px, 60dvh);
+    margin: 0;
+    transform-origin: bottom right;
+  }
 }

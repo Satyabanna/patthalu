@@ -37,12 +37,14 @@ export function useOnline(first: ClientMessage) {
   useEffect(() => {
     let retry: ReturnType<typeof setTimeout> | undefined;
     let attempts = 0;
+    let stopped = false;
+    closedByUs.current = false;
     const connect = () => {
       const socket = new WebSocket(socketUrl());
       ws.current = socket;
+      let joined = false;
       socket.onopen = () => {
-        attempts = 0;
-        setStatus('open');
+        if (stopped || closedByUs.current) return;
         const code = codeRef.current;
         const token = code ? sessionStorage.getItem(tokenKey(code)) ?? undefined : undefined;
         const f = firstRef.current;
@@ -51,9 +53,13 @@ export function useOnline(first: ClientMessage) {
         socket.send(JSON.stringify(msg));
       };
       socket.onmessage = (e) => {
+        if (stopped || closedByUs.current) return;
         const msg = JSON.parse(String(e.data)) as ServerMessage;
         switch (msg.t) {
           case 'joined':
+            joined = true;
+            attempts = 0;
+            setStatus('open');
             codeRef.current = msg.room.code;
             sessionStorage.setItem(tokenKey(msg.room.code), msg.token);
             setMe(msg.you);
@@ -80,15 +86,28 @@ export function useOnline(first: ClientMessage) {
             break;
           case 'error':
             setError(msg.message);
+            if (!joined) {
+              setRoom(null);
+              setMe(null);
+              setGame(null);
+              setStatus('closed');
+              socket.onclose = null;
+              socket.close();
+            }
             break;
         }
       };
       socket.onclose = () => {
+        if (stopped || closedByUs.current) return;
         for (const resolve of pending.current.values()) resolve({ ok: false, reason: 'Connection lost.' });
         pending.current.clear();
-        if (closedByUs.current) return setStatus('closed');
-        // Never got into a room (bad code, full table): stop here.
-        if (!codeRef.current && attempts > 0) return setStatus('closed');
+        if (attempts >= 8) {
+          setRoom(null);
+          setMe(null);
+          setGame(null);
+          setStatus('closed');
+          return;
+        }
         setStatus('reconnecting');
         attempts++;
         retry = setTimeout(connect, Math.min(8000, 500 * 2 ** attempts));
@@ -96,7 +115,7 @@ export function useOnline(first: ClientMessage) {
     };
     connect();
     return () => {
-      closedByUs.current = true;
+      stopped = true;
       clearTimeout(retry);
       ws.current?.close();
     };

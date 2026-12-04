@@ -17,7 +17,6 @@ export function Stage({ children }: { children: ReactNode }) {
       <div className="stage" style={{ transform: `translate(-50%, -50%) scale(${scale})` }}>
         <div className="room">{children}</div>
       </div>
-      <div className="rotate-hint">Turn your phone sideways for the full table.</div>
     </div>
   );
 }

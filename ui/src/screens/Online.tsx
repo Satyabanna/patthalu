@@ -42,7 +42,7 @@ export function OnlineEntry({
 
       <label className="field field--name">
         <span>Your name</span>
-        <input value={name} maxLength={16} autoFocus placeholder="e.g. Satya" onChange={(e) => setName(e.target.value)} />
+        <input value={name} maxLength={16} autoComplete="nickname" placeholder="e.g. Satya" onChange={(e) => setName(e.target.value)} />
       </label>
 
       <div className="online__cards">
@@ -63,13 +63,14 @@ export function OnlineEntry({
             value={code}
             maxLength={4}
             placeholder="ABCD"
+            autoCapitalize="characters"
+            spellCheck={false}
             aria-label="Room code"
             onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))}
           />
           <GameButton label="Join" tone="purple" disabled={!clean || code.length !== 4} onClick={() => go({ t: 'join', code, name: clean })} />
         </motion.section>
       </div>
-      <p className="lobby__foot">Everyone plays from their own browser. The host's computer runs the table and the AI.</p>
     </div>
   );
 }
@@ -120,7 +121,7 @@ export function OnlineRoom({ first, onExit }: { first: ClientMessage; onExit: ()
       {body}
       {room && me && <ChatDock messages={online.chat} me={me} onSend={(text) => online.send({ t: 'chat', text })} />}
       <AnimatePresence>
-        {room && (status === 'reconnecting' || (error && game)) && (
+        {room && (status === 'reconnecting' || error) && (
           <motion.div
             key="net"
             className="toast"
@@ -157,14 +158,20 @@ function WaitingRoom({
   const [, max] = VARIANT_INFO[room.variant].players;
   const humans = room.members.length;
   const link = `${window.location.origin}/?room=${room.code}`;
-  const [copied, setCopied] = useState(false);
+  const [inviteStatus, setInviteStatus] = useState('');
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(link);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
+      setInviteStatus('Invite link copied.');
     } catch {
-      /* Clipboard needs https; the link is on screen to copy by hand. */
+      setInviteStatus('Select the link above to copy it.');
+    }
+  };
+  const share = async () => {
+    try {
+      await navigator.share({ title: 'Patthalu', text: `Join my table · ${room.code}`, url: link });
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) await copy();
     }
   };
   const configure = (variant: VariantId, ai: number, settings?: Partial<RoomSettings>) => onSend({ t: 'configure', variant, ai, settings });
@@ -194,9 +201,11 @@ function WaitingRoom({
         <div className="room-code__link">
           <code>{link}</code>
           <button type="button" onClick={copy}>
-            {copied ? 'Copied!' : 'Copy invite link'}
+            Copy link
           </button>
+          {typeof navigator.share === 'function' && <button type="button" onClick={share}>Share invite</button>}
         </div>
+        {inviteStatus && <span role="status">{inviteStatus}</span>}
       </div>
 
       <div className="online__cards">

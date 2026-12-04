@@ -67,6 +67,7 @@ const wss = new WebSocketServer({ server, path: '/ws', maxPayload: ROOM_LIMITS.m
 wss.on('connection', (ws: WebSocket & { alive?: boolean }) => {
   let room: Room | null = null;
   let me: string | null = null;
+  let ownsSeat: (() => boolean) | undefined;
   ws.alive = true;
   ws.on('pong', () => (ws.alive = true));
 
@@ -77,6 +78,7 @@ wss.on('connection', (ws: WebSocket & { alive?: boolean }) => {
   const isVariant = (v: unknown): v is VariantId => typeof v === 'string' && Object.prototype.hasOwnProperty.call(VARIANTS, v);
 
   ws.on('message', (data) => {
+    if (ownsSeat && !ownsSeat()) return ws.close();
     let msg: ClientMessage;
     try {
       msg = JSON.parse(String(data));
@@ -96,6 +98,7 @@ wss.on('connection', (ws: WebSocket & { alive?: boolean }) => {
         const joined = room.join(String(msg.name ?? ''), send);
         if (typeof joined === 'string') return fail(joined);
         me = joined.id;
+        ownsSeat = () => joined.send === send;
         console.log(`room ${code} created (${msg.variant})`);
         return;
       }
@@ -107,6 +110,7 @@ wss.on('connection', (ws: WebSocket & { alive?: boolean }) => {
         if (typeof joined === 'string') return fail(joined);
         room = target;
         me = joined.id;
+        ownsSeat = () => joined.send === send;
         return;
       }
       default:
@@ -146,6 +150,7 @@ wss.on('connection', (ws: WebSocket & { alive?: boolean }) => {
         room.leave(me);
         room = null;
         me = null;
+        ownsSeat = undefined;
         return;
       }
       default:
@@ -154,7 +159,7 @@ wss.on('connection', (ws: WebSocket & { alive?: boolean }) => {
   });
 
   ws.on('close', () => {
-    if (room && me) room.disconnect(me);
+    if (room && me && ownsSeat?.()) room.disconnect(me);
   });
 });
 

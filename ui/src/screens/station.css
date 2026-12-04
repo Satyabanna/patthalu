@@ -224,6 +224,14 @@
   opacity: .14;
   background: repeating-linear-gradient(120deg, transparent 0 22px, currentColor 23px 24px, transparent 25px 46px);
 }
+.station-cover__photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.station-cover[data-game='patthalu'] .station-cover__photo { object-position: 75% 50%; }
 .station-cover[data-art='chess'] { --art-light: #586c86; --art-dark: #273244; --art-ink: #fff0cf; }
 .station-cover[data-art='ludo'] { --art-light: #9864d4; --art-dark: #4e2b78; --art-ink: #fff0c9; }
 .station-cover[data-art='carrom'] { --art-light: #eead66; --art-dark: #8e4b30; --art-ink: #fff3d5; }

@@ -1,4 +1,5 @@
 import { applyArena, arenaOutcome, arenaTurn, gridTargets, startArena } from '../src/arena/games';
+import { chooseArenaMove } from '../src/arena/bots';
 
 describe('Station games', () => {
   test('validates Chess moves and detects checkmate from match history', () => {
@@ -61,5 +62,58 @@ describe('Station games', () => {
     }
     expect(arenaOutcome(state)).not.toBeNull();
     expect(repeatedTurn).toBe(true);
+  });
+});
+
+describe('Station opponents', () => {
+  test('Chess finds mate in one at both difficulty levels', () => {
+    let state = startArena('chess');
+    for (const [from, to] of [['f2', 'f3'], ['e7', 'e5'], ['g2', 'g4']]) {
+      state = applyArena(state, { type: 'chess', from, to })!;
+    }
+    for (const difficulty of ['standard', 'challenge'] as const) {
+      const move = chooseArenaMove(state, difficulty);
+      expect(move?.action).toMatchObject({ type: 'chess', from: 'd8', to: 'h4' });
+      expect(chooseArenaMove(applyArena(state, move?.action)!, difficulty)).toBeNull();
+    }
+  });
+
+  test('Four in a Row blocks an immediate loss', () => {
+    let state = startArena('four-in-a-row');
+    for (const index of [0, 1, 0, 2, 0]) state = applyArena(state, { type: 'cell', index })!;
+    expect(chooseArenaMove(state, 'standard')?.action).toEqual({ type: 'cell', index: 0 });
+  });
+
+  test('Challenge Tic-Tac-Toe cannot lose from the starting position', () => {
+    const visit = (state: ReturnType<typeof startArena>): void => {
+      expect(arenaOutcome(state)).not.toBe(0);
+      if (state.game !== 'tic-tac-toe' || arenaOutcome(state) !== null) return;
+      if (arenaTurn(state) === 1) {
+        visit(applyArena(state, chooseArenaMove(state, 'challenge')?.action)!);
+      } else {
+        for (const index of gridTargets(state)) visit(applyArena(state, { type: 'cell', index })!);
+      }
+    };
+    visit(startArena('tic-tac-toe'));
+  });
+
+  test('Reversi prioritizes an available corner', () => {
+    const state = startArena('reversi');
+    if (state.game !== 'reversi') throw new Error('Expected Reversi');
+    state.cells[1] = 1;
+    state.cells[2] = 0;
+    expect(chooseArenaMove(state, 'standard')?.action).toEqual({ type: 'cell', index: 0 });
+  });
+
+  test('Ludo requests a roll without choosing the result and then selects a legal token', () => {
+    const state = startArena('ludo', 4);
+    for (const difficulty of ['standard', 'challenge'] as const) {
+      const roll = chooseArenaMove(state, difficulty);
+      expect(roll?.action).toEqual({ type: 'roll' });
+      const next = applyArena(state, roll?.action, () => 5 / 6)!;
+      const token = chooseArenaMove(next, difficulty, () => 0);
+      expect(token?.action.type).toBe('token');
+      expect(applyArena(next, token?.action)).not.toBeNull();
+    }
   });
 });

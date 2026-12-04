@@ -21,6 +21,8 @@
 .arena-start { max-width: 680px; }
 .arena-start__buttons, .arena-join { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
 .arena-start > .arena-field { max-width: 180px; margin-bottom: 14px; }
+.arena-insight { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.arena-insight input { accent-color: var(--station-green); width: 18px; height: 18px; }
 .arena-join { margin-top: 21px; padding-top: 17px; border-top: 1px solid var(--station-line); }
 .arena-field { display: grid; gap: 5px; min-width: 0; color: var(--station-muted); font-size: 14px; }
 .arena-field input, .arena-field select, .arena-invite {

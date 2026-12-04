@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import type { Difficulty } from '@engine/arena/bots';
 import { applyArena, ArenaAction, ArenaState, arenaOutcome, arenaTurn, loadChess, startArena } from '@engine/arena/games';
 import { ArenaGame } from '@engine/arena/registry';
 import { ArenaRequest } from '@engine/arena/protocol';
 import { useArenaRoom } from '../game/arenaConnection';
+import type { ArenaBotResponse } from '../game/arenaBot.worker';
 import { CATALOG } from '../game/catalog';
 import { ArenaBoard } from './ArenaBoard';
 import { Rulebook } from './Station';
@@ -20,13 +22,15 @@ function playerNames(game: ArenaGame, seats: number): string[] {
   }
 }
 
-function MatchBoard({ state, enabled, onMove, seat }: { state: ArenaState; enabled: boolean; onMove: (action: ArenaAction) => void; seat: number | null }) {
+function MatchBoard({ state, enabled, onMove, seat, thinking }: {
+  state: ArenaState; enabled: boolean; onMove: (action: ArenaAction) => void; seat: number | null; thinking: boolean;
+}) {
   const outcome = useMemo(() => arenaOutcome(state), [state]);
   const names = playerNames(state.game, state.game === 'ludo' ? state.board.players.length : 2);
   const turn = arenaTurn(state);
   const check = useMemo(() => state.game === 'chess' && loadChess(state.moves).isCheck(), [state]);
   const status = outcome === 'draw' ? 'Draw' : outcome !== null ? `${names[outcome]} wins` :
-    seat === turn ? `Your turn · ${names[turn]}` : `${names[turn]} to play`;
+    thinking ? `AI thinking · ${names[turn]}` : seat === turn ? `Your turn · ${names[turn]}` : `${names[turn]} to play`;
   return <>
     <div className="arena-turn" role="status"><strong>{status}</strong>{check && outcome === null && <span>Check</span>}</div>
     <ArenaBoard state={state} enabled={enabled && outcome === null} onMove={onMove} seat={seat} />
@@ -45,6 +49,12 @@ export function Arena({ game }: { game: ArenaGame }) {
   });
   const [local, setLocal] = useState<ArenaState | null>(null);
   const [localRound, setLocalRound] = useState(0);
+  const [practice, setPractice] = useState(false);
+  const [difficulty, setDifficulty] = useState<Difficulty>('standard');
+  const [insight, setInsight] = useState(false);
+  const [botNote, setBotNote] = useState('');
+  const [botError, setBotError] = useState('');
+  const [botAttempt, setBotAttempt] = useState(0);
   const [seats, setSeats] = useState(2);
   const [codeInput, setCodeInput] = useState('');
   const [rules, setRules] = useState(false);
@@ -52,15 +62,47 @@ export function Arena({ game }: { game: ArenaGame }) {
   const room = useArenaRoom(game, request);
   const online = room.snapshot;
   const state = local ?? online?.state ?? null;
-  const seat = local ? null : room.seat;
-  const mode = local ? 'Local multiplayer' : request ? 'Online room' : null;
+  const seat = local ? practice ? 0 : null : room.seat;
+  const mode = local ? practice ? 'Play vs AI' : 'Local multiplayer' : request ? 'Online room' : null;
   const labels = playerNames(game, online?.seats ?? seats);
   const outcome = useMemo(() => state && arenaOutcome(state), [state]);
-  const enabled = Boolean(local || (online && room.status === 'connected' && state && arenaTurn(state) === seat
+  const aiTurn = Boolean(practice && local && outcome === null && arenaTurn(local) !== 0);
+  const enabled = Boolean((local && !aiTurn) || (online && room.status === 'connected' && state && arenaTurn(state) === seat
     && online.connected.filter(Boolean).length === online.seats));
   const invite = online ? `${location.origin}${route}?match=${online.code}` : '';
   const joined = online?.connected.length ?? 0;
   const disconnected = Boolean(online && online.connected.some((connected) => !connected));
+
+  useEffect(() => {
+    if (!aiTurn || !local) return;
+    let stopped = false;
+    let worker: Worker | undefined;
+    const timer = setTimeout(() => {
+      const fail = (message: string) => { if (!stopped) setBotError(message); };
+      try {
+        worker = new Worker(new URL('../game/arenaBot.worker.ts', import.meta.url), { type: 'module' });
+        worker.onerror = () => fail('AI could not load. Try again.');
+        worker.onmessage = ({ data }: MessageEvent<ArenaBotResponse>) => {
+          if (stopped) return;
+          if ('error' in data) return fail(data.error);
+          if (!data.choice) return fail('AI could not find a move. Try again.');
+          const { action, detail } = data.choice;
+          const next = applyArena(local, action);
+          if (!next) return fail('AI could not finish this turn. Try again.');
+          setBotNote(`${playerNames(game, seats)[arenaTurn(local)]} AI · ${detail}`);
+          setLocal((current) => current === local ? next : current);
+        };
+        worker.postMessage({ state: local, difficulty });
+      } catch {
+        fail('AI could not load. Try again.');
+      }
+    }, 330);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      worker?.terminate();
+    };
+  }, [local, aiTurn, difficulty, botAttempt, game, seats]);
 
   function move(action: ArenaAction) {
     if (!enabled) return;
@@ -69,6 +111,8 @@ export function Arena({ game }: { game: ArenaGame }) {
   }
 
   function resetLocal() {
+    setBotNote('');
+    setBotError('');
     setLocal(startArena(game, seats));
     setLocalRound((round) => round + 1);
   }
@@ -91,8 +135,12 @@ export function Arena({ game }: { game: ArenaGame }) {
           {game === 'ludo' && <label className="arena-field">Players <select aria-label="Number of players" value={seats} onChange={(event) => setSeats(Number(event.target.value))}>
             <option value="2">2 players</option><option value="3">3 players</option><option value="4">4 players</option>
           </select></label>}
+          <label className="arena-field arena-difficulty">AI difficulty <select aria-label="AI difficulty" value={difficulty} onChange={(event) => setDifficulty(event.target.value as Difficulty)}>
+            <option value="standard">Standard</option><option value="challenge">Challenge</option>
+          </select></label>
           <div className="arena-start__buttons">
-            <button className="station-button station-button--primary" type="button" onClick={resetLocal}>Play on this device</button>
+            <button className="station-button station-button--primary" type="button" onClick={() => { setPractice(true); resetLocal(); }}>Play vs AI</button>
+            <button className="station-button station-button--secondary" type="button" onClick={resetLocal}>Play on this device</button>
             <button className="station-button station-button--secondary" type="button" onClick={() => setRequest({ type: 'create', game, seats })}>Create online room</button>
           </div>
           <form className="arena-join" onSubmit={(event) => {
@@ -106,7 +154,7 @@ export function Arena({ game }: { game: ArenaGame }) {
       ) : (
         <div className="arena-match">
           <section className="arena-surface" aria-label="Game">
-            {state ? <MatchBoard key={local ? localRound : online?.state === state && state.game === 'chess' && state.moves.length === 0 ? 'fresh-chess' : 'match'} state={state} enabled={enabled} onMove={move} seat={seat} />
+            {state ? <MatchBoard key={local ? localRound : online?.state === state && state.game === 'chess' && state.moves.length === 0 ? 'fresh-chess' : 'match'} state={state} enabled={enabled} onMove={move} seat={seat} thinking={aiTurn && !botError} />
               : <div className="arena-wait" role="status"><h2>{room.status === 'closed' ? 'Room unavailable' : online ? 'Waiting for players' : 'Connecting…'}</h2>
                 {online && <p>{joined} of {online.seats} seats filled</p>}</div>}
           </section>
@@ -117,10 +165,21 @@ export function Arena({ game }: { game: ArenaGame }) {
                 {labels.map((label, index) => <li key={label} data-active={state && outcome === null && arenaTurn(state) === index}>
                   <span className="arena-player-dot" data-game={game} data-side={index} /><strong>{label}</strong>
                   {seat === index && <span>You</span>}
+                  {practice && index !== 0 && <span>AI</span>}
                   {online && seat !== index && <span>{online.connected[index] ? 'Connected' : index < joined ? 'Away' : 'Open'}</span>}
                 </li>)}
               </ul>
             </section>
+            {practice && <section className="arena-panel">
+              <h2>AI practice</h2>
+              <p>{difficulty === 'challenge' ? 'Challenge' : 'Standard'} difficulty</p>
+              <label className="arena-insight"><input type="checkbox" checked={insight} onChange={(event) => setInsight(event.target.checked)} /> Show AI insights</label>
+              {insight && botNote && <p role="status">{botNote}</p>}
+              {botError && <><p role="alert">{botError}</p><button type="button" className="station-button station-button--secondary" onClick={() => {
+                setBotError('');
+                setBotAttempt((attempt) => attempt + 1);
+              }}>Retry AI turn</button></>}
+            </section>}
             {online && <section className="arena-panel">
               <h2>Invite friends</h2>
               <p>Room code <strong className="arena-code">{online.code}</strong></p>

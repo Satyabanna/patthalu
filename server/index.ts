@@ -7,6 +7,7 @@ import { VARIANTS } from '../src/variants';
 import { ClientMessage, ROOM_LIMITS, ServerMessage } from '../ui/src/game/protocol';
 import { VariantId } from '../ui/src/game/session';
 import { Room } from './Room';
+import { attachArena } from './Arena';
 
 /**
  * Multiplayer server: serves the built web app (dist-ui/) and runs the tables over a WebSocket
@@ -28,6 +29,7 @@ const MIME: Record<string, string> = {
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
   '.json': 'application/json',
+  '.txt': 'text/plain; charset=utf-8',
   '.ico': 'image/x-icon',
 };
 
@@ -62,7 +64,15 @@ const server = createServer((req, res) => {
   createReadStream(file).pipe(res);
 });
 
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: ROOM_LIMITS.maxMessageBytes });
+const wss = new WebSocketServer({ noServer: true, maxPayload: ROOM_LIMITS.maxMessageBytes });
+const arena = new WebSocketServer({ noServer: true, maxPayload: 4096 });
+attachArena(arena);
+server.on('upgrade', (request, socket, head) => {
+  const path = request.url?.split('?')[0];
+  const target = path === '/ws' ? wss : path === '/arena-ws' ? arena : null;
+  if (!target) return socket.destroy();
+  target.handleUpgrade(request, socket, head, (client) => target.emit('connection', client, request));
+});
 
 wss.on('connection', (ws: WebSocket & { alive?: boolean }) => {
   let room: Room | null = null;

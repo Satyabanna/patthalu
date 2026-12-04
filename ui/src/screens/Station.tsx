@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { isArenaGame } from '@engine/arena/registry';
 import { Artwork, CATALOG, GENRES, Genre, Listing, PATTHALU } from '../game/catalog';
 import { VARIANT_INFO } from '../game/session';
 import './station.css';
@@ -68,9 +69,14 @@ function readSaved(): string[] {
   }
 }
 
-function Rulebook({ game, onClose }: { game: Listing; onClose: () => void }) {
+function playUrl(id: string): string | undefined {
+  if (id === PATTHALU.id) return '/patthalu';
+  return isArenaGame(id) ? `/play/${id}` : undefined;
+}
+
+export function Rulebook({ game, onClose, showPlay = true }: { game: Listing; onClose: () => void; showPlay?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const live = game.id === PATTHALU.id;
+  const url = playUrl(game.id);
   const reference = REFERENCES[game.id];
   useEffect(() => {
     const element = dialog.current;
@@ -84,7 +90,7 @@ function Rulebook({ game, onClose }: { game: Listing; onClose: () => void }) {
         <header className="station-rule__top">
           <Cover game={game} />
           <div>
-            <span className="station-label">{live ? 'Live game · Rulebook' : 'Preview game · Quick-start rulebook'}</span>
+            <span className="station-label">{url ? 'Live game · Rulebook' : 'Preview game · Quick-start rulebook'}</span>
             <h2 id="station-rule-title">{game.name}</h2>
             <span className="station-rule__meta">{game.genre} · {game.players}</span>
           </div>
@@ -97,7 +103,7 @@ function Rulebook({ game, onClose }: { game: Listing; onClose: () => void }) {
           ))}
         </dl>
         {reference && <a className="station-source" href={reference[1]} target="_blank" rel="noreferrer">{reference[0]}</a>}
-        {live && <>
+        {game.id === PATTHALU.id && <>
           <h3>Patthalu games</h3>
           <div className="station-variants">
             {Object.entries(VARIANT_INFO).map(([id, variant]) => (
@@ -107,8 +113,8 @@ function Rulebook({ game, onClose }: { game: Listing; onClose: () => void }) {
               </details>
             ))}
           </div>
-          <a className="station-button station-button--primary" href="/patthalu"><Icon name="play" /> Play Patthalu</a>
         </>}
+        {showPlay && url && <a className="station-button station-button--primary" href={url}><Icon name="play" /> Play {game.name}</a>}
       </article>
     </dialog>
   );
@@ -125,8 +131,8 @@ export function Station() {
   const [saved, setSaved] = useState(readSaved);
   const query = normalizeSearch(search);
   const results = CATALOG.filter((game) => {
-    const live = game.id === PATTHALU.id;
-    const text = normalizeSearch([game.name, game.genre, game.description, KEYWORDS[game.id], ...(live ? Object.values(VARIANT_INFO).map((variant) => variant.title) : [])].join(' '));
+    const live = Boolean(playUrl(game.id));
+    const text = normalizeSearch([game.name, game.genre, game.description, KEYWORDS[game.id], ...(game.id === PATTHALU.id ? Object.values(VARIANT_INFO).map((variant) => variant.title) : [])].join(' '));
     return (view !== 'saved' || saved.includes(game.id))
       && (genre === 'All games' || game.genre === genre)
       && (availability === 'all' || (availability === 'live') === live)
@@ -221,7 +227,7 @@ export function Station() {
           {results.length > 0 ? <>
             <div className="station-grid">
               {results.slice(0, limit).map((game) => {
-                const live = game.id === PATTHALU.id;
+                const url = playUrl(game.id);
                 const bookmarked = saved.includes(game.id);
                 return (
                   <article className="station-tile" key={game.id}>
@@ -230,13 +236,13 @@ export function Station() {
                       setSaved((items) => bookmarked ? items.filter((id) => id !== game.id) : [...items, game.id]);
                     }}><Icon name="bookmark" /></button>
                     <div className="station-tile__body">
-                      <div className="station-tile__eyebrow"><span>{game.genre}</span><span data-live={live}>{live ? 'Live' : 'Coming soon'}</span></div>
+                      <div className="station-tile__eyebrow"><span>{game.genre}</span><span data-live={Boolean(url)}>{url ? 'Live' : 'Coming soon'}</span></div>
                       <h3><button type="button" onClick={() => setSelected(game)}>{game.name}</button></h3>
                       <p>{game.description}</p>
                       <div className="station-tile__footer">
                         <span><Icon name="players" /> {game.players}</span>
-                        {live && view !== 'rulebooks'
-                          ? <a href="/patthalu">Play</a>
+                        {url && view !== 'rulebooks'
+                          ? <a href={url} aria-label={`Play ${game.name}`}>Play</a>
                           : <button type="button" onClick={() => setSelected(game)}><Icon name="book" /> Rules</button>}
                       </div>
                     </div>

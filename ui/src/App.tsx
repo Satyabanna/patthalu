@@ -1,5 +1,6 @@
 import { PlayerId } from '@engine/core/RulesInterface';
-import { useCallback, useState } from 'react';
+import { isArenaGame } from '@engine/arena/registry';
+import { lazy, Suspense, useCallback, useState } from 'react';
 import { Stage } from './components/Stage';
 import { hasSeat } from './game/online';
 import { ClientMessage } from './game/protocol';
@@ -10,6 +11,7 @@ import { Station } from './screens/Station';
 import { LocalTable } from './screens/Table';
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
+const Arena = lazy(() => import('./screens/Arena').then((module) => ({ default: module.Arena })));
 
 /** Reads ?variant=…&opponents=…&seed=… so a table can be linked to (and screenshotted) directly. */
 function fromUrl(): GameConfig | null {
@@ -75,6 +77,13 @@ export function App() {
     // Drop ?room= so a refresh doesn't ask to join again.
     if (window.location.search) window.history.replaceState(null, '', window.location.pathname);
   };
+
+  const arenaGame = /^\/play\/([^/]+)\/?$/.exec(window.location.pathname)?.[1];
+  if (arenaGame && isArenaGame(arenaGame)) return (
+    <Suspense fallback={<div className="station"><main className="station-main" role="status">Loading game…</main></div>}>
+      <Arena game={arenaGame} />
+    </Suspense>
+  );
 
   if (online) {
     return (

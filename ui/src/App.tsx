@@ -6,6 +6,7 @@ import { ClientMessage } from './game/protocol';
 import { GameConfig, HUMAN, nextPokerSession, POKER_STARTING_STACK, PokerSession, VariantId } from './game/session';
 import { Lobby } from './screens/Lobby';
 import { OnlineEntry, OnlineRoom } from './screens/Online';
+import { Station } from './screens/Station';
 import { LocalTable } from './screens/Table';
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
@@ -87,6 +88,8 @@ export function App() {
     );
   }
 
+  if (!config && !/^\/patthalu\/?$/.test(window.location.pathname)) return <Station />;
+
   return (
     <Stage>
       {config ? (
@@ -102,13 +105,16 @@ export function App() {
           onLobby={() => setConfig(null)}
         />
       ) : (
-        <Lobby initialVariant={lastPick.variant} initialOpponents={lastPick.opponents} insight={insight} onInsight={setInsight}
-          onStart={start}
-          onFriends={(variant, opponents) => {
-            setLastPick({ variant, opponents });
-            setOnline({ step: 'entry' });
-          }}
-        />
+        <>
+          <a className="station-return" href="/">gameZ.station</a>
+          <Lobby initialVariant={lastPick.variant} initialOpponents={lastPick.opponents} insight={insight} onInsight={setInsight}
+            onStart={start}
+            onFriends={(variant, opponents) => {
+              setLastPick({ variant, opponents });
+              setOnline({ step: 'entry' });
+            }}
+          />
+        </>
       )}
     </Stage>
   );

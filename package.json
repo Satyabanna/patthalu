@@ -1,0 +1,44 @@
+{
+  "name": "patthalu",
+  "version": "1.0.0",
+  "description": "Multi-game card engine: 13-card Rummy, Least Count, (soon) 3-card and Poker",
+  "scripts": {
+    "test": "jest",
+    "typecheck": "tsc --noEmit && tsc -p ui",
+    "build": "tsc",
+    "simulate": "tsx scripts/simulate.ts",
+    "play": "tsx scripts/play-mock.ts",
+    "fuzz": "tsx scripts/fuzz.ts",
+    "ui": "vite --config ui/vite.config.mts",
+    "ui:build": "tsc -p ui && vite build --config ui/vite.config.mts",
+    "ui:preview": "vite preview --config ui/vite.config.mts",
+    "server": "tsx server/index.ts",
+    "host": "npm run ui:build && tsx server/index.ts"
+  },
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@types/jest": "^29.5.14",
+    "@types/node": "^22.20.5",
+    "@types/react": "^18.3.31",
+    "@types/react-dom": "^18.3.7",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^4.7.0",
+    "jest": "^29.7.0",
+    "playwright-core": "^1.64.1",
+    "ts-jest": "^29.4.15",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vite": "^5.4.21"
+  },
+  "private": true,
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.135.0",
+    "@fontsource/baloo-2": "^5.3.0",
+    "framer-motion": "^11.18.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "ws": "^8.22.1"
+  }
+}

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+fuzz-failures.json
+dist-ui/
+
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks

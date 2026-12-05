@@ -2,6 +2,7 @@ import { CSSProperties, useMemo, useState } from 'react';
 import { Color, progressToAbsolute, SAFE_SQUARES, START_INDICES, TokenId } from '@leetcode_comrade/ludo-shared';
 import { Square } from 'chess.js';
 import { ArenaAction, ArenaState, chessTargets, gridTargets, loadChess } from '@engine/arena/games';
+import { CheckersBoard, DotsBoard, SnakesBoard } from './ClassicBoards';
 
 type Props<S = ArenaState> = { state: S; enabled: boolean; onMove: (action: ArenaAction) => void };
 const PIECES = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' };
@@ -56,7 +57,7 @@ function ChessBoard({ state, enabled, onMove, seat }: Props<Extract<ArenaState, 
   </>;
 }
 
-function GridBoard({ state, enabled, onMove }: Props<Exclude<ArenaState, { game: 'chess' | 'ludo' }>>) {
+function GridBoard({ state, enabled, onMove }: Props<Extract<ArenaState, { cells: unknown }>>) {
   const targets = gridTargets(state);
   const four = state.game === 'four-in-a-row';
   const tic = state.game === 'tic-tac-toe';
@@ -152,5 +153,8 @@ function LudoBoard({ state, enabled, onMove }: Props<Extract<ArenaState, { game:
 export function ArenaBoard({ state, enabled, onMove, seat }: Props & { seat: number | null }) {
   if (state.game === 'chess') return <ChessBoard state={state} enabled={enabled} onMove={onMove} seat={seat} />;
   if (state.game === 'ludo') return <LudoBoard state={state} enabled={enabled} onMove={onMove} />;
+  if (state.game === 'checkers') return <CheckersBoard state={state} enabled={enabled} onMove={onMove} seat={seat} />;
+  if (state.game === 'dots-and-boxes') return <DotsBoard state={state} enabled={enabled} onMove={onMove} />;
+  if (state.game === 'snakes-and-ladders') return <SnakesBoard state={state} enabled={enabled} onMove={onMove} />;
   return <GridBoard state={state} enabled={enabled} onMove={onMove} />;
 }

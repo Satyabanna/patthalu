@@ -1,6 +1,7 @@
 import { Chess, Color, Move } from 'chess.js';
 import { applyMove, isSafeSquare, normalBot, progressToAbsolute } from '@leetcode_comrade/ludo-shared';
 import { applyArena, ArenaAction, ArenaState, arenaOutcome, gridTargets, loadChess, Side } from './games';
+import { advanceCheckers, advanceDots, BOX_EDGES, Checkers, checkerMoves, Dots, isKing, sideOf } from './classic';
 
 export type Difficulty = 'standard' | 'challenge';
 export interface BotChoice { action: ArenaAction; detail: string }
@@ -210,9 +211,71 @@ function chooseLudo(state: Ludo, difficulty: Difficulty, rng: () => number): Bot
   return best;
 }
 
+
+function classicOptions(state: Checkers | Dots): { action: ArenaAction; next: Checkers | Dots; priority: number }[] {
+  if (state.game === 'checkers') {
+    return checkerMoves(state).map((move) => ({
+      action: { type: 'checker' as const, from: move.from, to: move.to },
+      next: advanceCheckers(state, move),
+      priority: (move.capture !== undefined ? 10 : 0) + (move.to % 8 > 1 && move.to % 8 < 6 ? 1 : 0),
+    })).sort((a, b) => b.priority - a.priority);
+  }
+  return state.edges.flatMap((owner, index) => {
+    if (owner !== null) return [];
+    const next = advanceDots(state, index);
+    const scored = next.boxes.filter((side, i) => side !== state.boxes[i]).length;
+    const openings = BOX_EDGES.filter((edges) => edges.includes(index) && edges.filter((edge) => next.edges[edge] !== null).length === 3).length;
+    return [{ action: { type: 'edge' as const, index }, next, priority: scored * 10 - openings }];
+  }).sort((a, b) => b.priority - a.priority);
+}
+
+function classicValue(state: Checkers | Dots, side: Side): number {
+  if (state.game === 'dots-and-boxes') {
+    return state.boxes.reduce<number>((score, owner) => score + (owner === null ? 0 : owner === side ? 100 : -100), 0);
+  }
+  return state.pieces.reduce<number>((score, piece, i) => {
+    if (!piece) return score;
+    const owner = sideOf(piece);
+    const advance = owner === 0 ? 7 - Math.floor(i / 8) : Math.floor(i / 8);
+    const center = 7 - Math.abs(Math.floor(i / 8) - 3.5) - Math.abs(i % 8 - 3.5);
+    return score + (owner === side ? 1 : -1) * ((isKing(piece) ? 175 : 100 + advance * 4) + center * 3);
+  }, 0);
+}
+
+function classicSearch(state: Checkers | Dots, side: Side, depth: number, alpha: number, beta: number): number {
+  if (state.outcome !== null) return state.outcome === 'draw' ? 0 : state.outcome === side ? WIN + depth : -WIN - depth;
+  if (depth === 0) return classicValue(state, side);
+  const maximize = state.turn === side;
+  let score = maximize ? -Infinity : Infinity;
+  for (const { next } of classicOptions(state)) {
+    const value = classicSearch(next, side, depth - 1, alpha, beta);
+    if (maximize) { score = Math.max(score, value); alpha = Math.max(alpha, score); }
+    else { score = Math.min(score, value); beta = Math.min(beta, score); }
+    if (alpha >= beta) break;
+  }
+  return score;
+}
+
+function chooseClassic(state: Checkers | Dots, difficulty: Difficulty): BotChoice | null {
+  const depth = state.game === 'checkers' ? difficulty === 'challenge' ? 4 : 2 : difficulty === 'challenge' ? 3 : 2;
+  let choice: BotChoice | null = null;
+  let best = -Infinity;
+  for (const { action, next, priority } of classicOptions(state)) {
+    const score = classicSearch(next, state.turn, depth - 1, best - priority / 10, Infinity) + priority / 10;
+    if (score <= best) continue;
+    best = score;
+    choice = { action, detail: state.game === 'checkers'
+      ? priority >= 10 ? 'Took a required capture and considered the resulting position.' : 'Compared replies, piece safety, and progress toward crowning.'
+      : priority >= 10 ? 'Closed a box and kept the turn.' : 'Compared edges by the boxes they leave open.' };
+  }
+  return choice;
+}
+
 export function chooseArenaMove(state: ArenaState, difficulty: Difficulty, rng = Math.random): BotChoice | null {
   if (arenaOutcome(state) !== null) return null;
   if (state.game === 'chess') return chooseChess(state, difficulty);
   if (state.game === 'ludo') return chooseLudo(state, difficulty, rng);
+  if (state.game === 'checkers' || state.game === 'dots-and-boxes') return chooseClassic(state, difficulty);
+  if (state.game === 'snakes-and-ladders') return { action: { type: 'race-roll' }, detail: 'Rolled the same die as every player. There is no move to choose.' };
   return chooseGrid(state, difficulty);
 }

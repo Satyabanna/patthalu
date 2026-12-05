@@ -45,6 +45,7 @@ const VIEWS: ReadonlyArray<[View, string, SymbolName]> = [
 
 const REFERENCES: Partial<Record<string, [string, string]>> = {
   chess: ['FIDE Laws of Chess', 'https://handbook.fide.com/chapter/e012023'],
+  checkers: ['WCDF Rules of Draughts', 'https://wcdf.net/rules/rules_of_checkers_english.pdf'],
   'chowka-bara': ['Ancient Indian Boardgames archive', 'https://www.indiaboardgamesarchive.in/omekas/s/ancientindianboardgames/item/152'],
   pallanguzhi: ['Centre for Contemporary Folklore', 'https://centreforcontemporaryfolklore.org/2025/05/02/traditional-games-of-tamil-nadu/'],
   'tigers-and-goats': ['Centre for Contemporary Folklore', 'https://centreforcontemporaryfolklore.org/2025/05/02/traditional-games-of-tamil-nadu/'],

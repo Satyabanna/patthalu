@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Difficulty } from '@engine/arena/bots';
 import { applyArena, ArenaAction, ArenaState, arenaOutcome, arenaTurn, loadChess, startArena } from '@engine/arena/games';
-import { ArenaGame } from '@engine/arena/registry';
+import { ArenaGame, supportsMultipleSeats } from '@engine/arena/registry';
 import { ArenaRequest } from '@engine/arena/protocol';
 import { useArenaRoom } from '../game/arenaConnection';
 import type { ArenaBotResponse } from '../game/arenaBot.worker';
 import { CATALOG } from '../game/catalog';
 import { ArenaBoard } from './ArenaBoard';
+import { RACE_LABELS } from './ClassicBoards';
 import { Rulebook } from './Station';
 import './arena.css';
 
@@ -19,6 +20,9 @@ function playerNames(game: ArenaGame, seats: number): string[] {
     case 'tic-tac-toe': return ['X', 'O'];
     case 'reversi': return ['Black', 'White'];
     case 'four-in-a-row': return ['Mint', 'Coral'];
+    case 'checkers': return ['Red', 'Black'];
+    case 'dots-and-boxes': return ['Mint', 'Coral'];
+    case 'snakes-and-ladders': return RACE_LABELS.slice(0, seats);
   }
 }
 
@@ -26,7 +30,7 @@ function MatchBoard({ state, enabled, onMove, seat, thinking }: {
   state: ArenaState; enabled: boolean; onMove: (action: ArenaAction) => void; seat: number | null; thinking: boolean;
 }) {
   const outcome = useMemo(() => arenaOutcome(state), [state]);
-  const names = playerNames(state.game, state.game === 'ludo' ? state.board.players.length : 2);
+  const names = playerNames(state.game, state.game === 'ludo' ? state.board.players.length : state.game === 'snakes-and-ladders' ? state.squares.length : 2);
   const turn = arenaTurn(state);
   const check = useMemo(() => state.game === 'chess' && loadChess(state.moves).isCheck(), [state]);
   const status = outcome === 'draw' ? 'Draw' : outcome !== null ? `${names[outcome]} wins` :
@@ -132,12 +136,12 @@ export function Arena({ game }: { game: ArenaGame }) {
       </header>
       {!mode ? (
         <section className="arena-start" aria-label="Match options">
-          {game === 'ludo' && <label className="arena-field">Players <select aria-label="Number of players" value={seats} onChange={(event) => setSeats(Number(event.target.value))}>
+          {supportsMultipleSeats(game) && <label className="arena-field">Players <select aria-label="Number of players" value={seats} onChange={(event) => setSeats(Number(event.target.value))}>
             <option value="2">2 players</option><option value="3">3 players</option><option value="4">4 players</option>
           </select></label>}
-          <label className="arena-field arena-difficulty">AI difficulty <select aria-label="AI difficulty" value={difficulty} onChange={(event) => setDifficulty(event.target.value as Difficulty)}>
+          {game !== 'snakes-and-ladders' && <label className="arena-field arena-difficulty">AI difficulty <select aria-label="AI difficulty" value={difficulty} onChange={(event) => setDifficulty(event.target.value as Difficulty)}>
             <option value="standard">Standard</option><option value="challenge">Challenge</option>
-          </select></label>
+          </select></label>}
           <div className="arena-start__buttons">
             <button className="station-button station-button--primary" type="button" onClick={() => { setPractice(true); resetLocal(); }}>Play vs AI</button>
             <button className="station-button station-button--secondary" type="button" onClick={resetLocal}>Play on this device</button>
@@ -167,12 +171,13 @@ export function Arena({ game }: { game: ArenaGame }) {
                   {seat === index && <span>You</span>}
                   {practice && index !== 0 && <span>AI</span>}
                   {online && seat !== index && <span>{online.connected[index] ? 'Connected' : index < joined ? 'Away' : 'Open'}</span>}
+                  {state?.game === 'snakes-and-ladders' && <span>{state.squares[index] || 'Start'}</span>}
                 </li>)}
               </ul>
             </section>
             {practice && <section className="arena-panel">
               <h2>AI practice</h2>
-              <p>{difficulty === 'challenge' ? 'Challenge' : 'Standard'} difficulty</p>
+              {game !== 'snakes-and-ladders' && <p>{difficulty === 'challenge' ? 'Challenge' : 'Standard'} difficulty</p>}
               <label className="arena-insight"><input type="checkbox" checked={insight} onChange={(event) => setInsight(event.target.checked)} /> Show AI insights</label>
               {insight && botNote && <p role="status">{botNote}</p>}
               {botError && <><p role="alert">{botError}</p><button type="button" className="station-button station-button--secondary" onClick={() => {

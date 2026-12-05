@@ -3,25 +3,28 @@ import {
   advanceTurn, applyMove, Color, createGame, DEFAULT_SETTINGS, GamePlayerInput, GameState, getLegalMoves, rollDie, TokenId,
 } from '@leetcode_comrade/ludo-shared';
 import { ArenaGame } from './registry';
+import { applyClassic, ClassicAction, ClassicGame, ClassicState, startClassic } from './classic';
 export type Side = 0 | 1;
 type Cell = Side | null;
 export type ArenaAction =
   | { type: 'chess'; from: Square; to: Square; promotion?: 'q' | 'r' | 'b' | 'n' }
   | { type: 'cell'; index: number }
   | { type: 'roll' }
-  | { type: 'token'; index: TokenId };
+  | { type: 'token'; index: TokenId }
+  | ClassicAction;
 
-type GridGame = Exclude<ArenaGame, 'chess' | 'ludo'>;
+type GridGame = Exclude<ArenaGame, 'chess' | 'ludo' | ClassicGame>;
 type GridState = { game: GridGame; cells: Cell[]; turn: Side; outcome: Side | 'draw' | null; last: number | null };
 type ChessState = { game: 'chess'; moves: string[] };
 type LudoState = { game: 'ludo'; board: GameState; lastRoll: number | null };
-export type ArenaState = GridState | ChessState | LudoState;
+export type ArenaState = GridState | ChessState | LudoState | ClassicState;
 
 const LUDO_COLORS: readonly Color[] = ['red', 'yellow', 'green', 'blue'];
 const DIRECTIONS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]] as const;
 const other = (side: Side): Side => side === 0 ? 1 : 0;
 
 export function startArena(game: ArenaGame, seats = 2): ArenaState {
+  if (game === 'checkers' || game === 'dots-and-boxes' || game === 'snakes-and-ladders') return startClassic(game, seats);
   if (game === 'chess') return { game, moves: [] };
   if (game === 'ludo') {
     const players: GamePlayerInput[] = LUDO_COLORS.slice(0, seats).map((color, i) => ({
@@ -108,6 +111,7 @@ function lineWins(cells: readonly Cell[], index: number, columns: number, length
 export function applyArena(state: ArenaState, action: unknown, rng: () => number = Math.random): ArenaState | null {
   if (!action || typeof action !== 'object' || !('type' in action) || arenaOutcome(state) !== null) return null;
   const input = action as ArenaAction;
+  if (state.game === 'checkers' || state.game === 'dots-and-boxes' || state.game === 'snakes-and-ladders') return applyClassic(state, input, rng);
   if (state.game === 'chess') {
     if (input.type !== 'chess' || typeof input.from !== 'string' || typeof input.to !== 'string') return null;
     try {

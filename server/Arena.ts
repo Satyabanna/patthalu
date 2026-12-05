@@ -2,7 +2,7 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { WebSocket, WebSocketServer } from 'ws';
 import { applyArena, arenaOutcome, ArenaState, arenaTurn, startArena } from '../src/arena/games';
 import { ArenaResponse, ArenaSnapshot } from '../src/arena/protocol';
-import { ArenaGame, isArenaGame } from '../src/arena/registry';
+import { ArenaGame, isArenaGame, supportsMultipleSeats } from '../src/arena/registry';
 
 interface Seat { token: string; socket: WebSocket }
 interface Match {
@@ -72,7 +72,7 @@ export function attachArena(server: WebSocketServer) {
         if (input.type === 'create') {
           if (matches.size >= MAX_MATCHES) return fail('All rooms are busy. Try again shortly.');
           const requested = 'seats' in input ? input.seats : 2;
-          const seats = game === 'ludo' && (requested === 3 || requested === 4) ? requested : 2;
+          const seats = supportsMultipleSeats(game) && (requested === 3 || requested === 4) ? requested : 2;
           let code: string;
           do { code = randomBytes(4).toString('hex'); } while (matches.has(code));
           const room: Match = { code, game, seats, players: [], state: null, revision: 0, rematch: new Set(), touched: Date.now() };

@@ -27,20 +27,12 @@ const ART: Record<Artwork, [string, string]> = {
   carrom: ['◉', '●'], pool: ['8', '●'], mafia: ['♟', '✦'], draw: ['✎', '✦'], quick: ['ϟ', '×'],
 };
 
-const COVER_PHOTOS: Partial<Record<string, string>> = {
-  patthalu: '/station/patthalu-hero.png',
-  chess: '/station/covers/chess.jpg',
-  ludo: '/station/covers/ludo.jpg',
-  'four-in-a-row': '/station/covers/four-in-a-row.jpg',
-  reversi: '/station/covers/reversi.jpg',
-  'tic-tac-toe': '/station/covers/tic-tac-toe.jpg',
-};
-
 function Cover({ game }: { game: Listing }) {
-  const photo = COVER_PHOTOS[game.id];
+  const photo = game.id === PATTHALU.id ? '/station/patthalu-hero.png' : `/station/covers/${game.id}.jpg`;
+  const [failedPhoto, setFailedPhoto] = useState('');
   const [symbol, accent] = ART[game.artwork];
   return <div className="station-cover" data-art={game.artwork} data-game={game.id} aria-hidden="true">
-    {photo ? <img className="station-cover__photo" src={photo} alt="" loading="lazy" decoding="async" /> : <>
+    {failedPhoto !== photo ? <img className="station-cover__photo" src={photo} alt="" loading="lazy" decoding="async" onError={() => setFailedPhoto(photo)} /> : <>
       <span className="station-cover__accent">{accent}</span>
       <span className="station-cover__symbol">{game.symbol ?? symbol}</span>
     </>}

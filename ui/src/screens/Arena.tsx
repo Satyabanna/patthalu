@@ -23,6 +23,8 @@ function playerNames(game: ArenaGame, seats: number): string[] {
     case 'checkers': return ['Red', 'Black'];
     case 'dots-and-boxes': return ['Mint', 'Coral'];
     case 'snakes-and-ladders': return RACE_LABELS.slice(0, seats);
+    case 'navakankari': return ['Mint', 'Coral'];
+    case 'tigers-and-goats': return ['Goats', 'Tigers'];
   }
 }
 
@@ -54,6 +56,7 @@ export function Arena({ game }: { game: ArenaGame }) {
   const [local, setLocal] = useState<ArenaState | null>(null);
   const [localRound, setLocalRound] = useState(0);
   const [practice, setPractice] = useState(false);
+  const [practiceSeat, setPracticeSeat] = useState(0);
   const [difficulty, setDifficulty] = useState<Difficulty>('standard');
   const [insight, setInsight] = useState(false);
   const [botNote, setBotNote] = useState('');
@@ -66,11 +69,11 @@ export function Arena({ game }: { game: ArenaGame }) {
   const room = useArenaRoom(game, request);
   const online = room.snapshot;
   const state = local ?? online?.state ?? null;
-  const seat = local ? practice ? 0 : null : room.seat;
+  const seat = local ? practice ? practiceSeat : null : room.seat;
   const mode = local ? practice ? 'Play vs AI' : 'Local multiplayer' : request ? 'Online room' : null;
   const labels = playerNames(game, online?.seats ?? seats);
   const outcome = useMemo(() => state && arenaOutcome(state), [state]);
-  const aiTurn = Boolean(practice && local && outcome === null && arenaTurn(local) !== 0);
+  const aiTurn = Boolean(practice && local && outcome === null && arenaTurn(local) !== practiceSeat);
   const enabled = Boolean((local && !aiTurn) || (online && room.status === 'connected' && state && arenaTurn(state) === seat
     && online.connected.filter(Boolean).length === online.seats));
   const invite = online ? `${location.origin}${route}?match=${online.code}` : '';
@@ -142,6 +145,9 @@ export function Arena({ game }: { game: ArenaGame }) {
           {game !== 'snakes-and-ladders' && <label className="arena-field arena-difficulty">AI difficulty <select aria-label="AI difficulty" value={difficulty} onChange={(event) => setDifficulty(event.target.value as Difficulty)}>
             <option value="standard">Standard</option><option value="challenge">Challenge</option>
           </select></label>}
+          {game === 'tigers-and-goats' && <label className="arena-field">Your side vs AI <select aria-label="Your side vs AI" value={practiceSeat} onChange={(event) => setPracticeSeat(Number(event.target.value))}>
+            <option value="0">Goats</option><option value="1">Tigers</option>
+          </select></label>}
           <div className="arena-start__buttons">
             <button className="station-button station-button--primary" type="button" onClick={() => { setPractice(true); resetLocal(); }}>Play vs AI</button>
             <button className="station-button station-button--secondary" type="button" onClick={resetLocal}>Play on this device</button>
@@ -169,7 +175,7 @@ export function Arena({ game }: { game: ArenaGame }) {
                 {labels.map((label, index) => <li key={label} data-active={state && outcome === null && arenaTurn(state) === index}>
                   <span className="arena-player-dot" data-game={game} data-side={index} /><strong>{label}</strong>
                   {seat === index && <span>You</span>}
-                  {practice && index !== 0 && <span>AI</span>}
+                  {practice && index !== practiceSeat && <span>AI</span>}
                   {online && seat !== index && <span>{online.connected[index] ? 'Connected' : index < joined ? 'Away' : 'Open'}</span>}
                   {state?.game === 'snakes-and-ladders' && <span>{state.squares[index] || 'Start'}</span>}
                 </li>)}

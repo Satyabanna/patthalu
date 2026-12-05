@@ -48,7 +48,8 @@ const REFERENCES: Partial<Record<string, [string, string]>> = {
   checkers: ['WCDF Rules of Draughts', 'https://wcdf.net/rules/rules_of_checkers_english.pdf'],
   'chowka-bara': ['Ancient Indian Boardgames archive', 'https://www.indiaboardgamesarchive.in/omekas/s/ancientindianboardgames/item/152'],
   pallanguzhi: ['Centre for Contemporary Folklore', 'https://centreforcontemporaryfolklore.org/2025/05/02/traditional-games-of-tamil-nadu/'],
-  'tigers-and-goats': ['Centre for Contemporary Folklore', 'https://centreforcontemporaryfolklore.org/2025/05/02/traditional-games-of-tamil-nadu/'],
+  'tigers-and-goats': ['IIT Bombay D’source · Adu Puli Attam', 'https://www.dsource.in/resource/indian-games/board-games/adu-puli-attam'],
+  navakankari: ['Ancient Indian Boardgames archive', 'https://indiaboardgamesarchive.in/omekas/s/ancientindianboardgames/item/55'],
 };
 
 const SAVED_KEY = 'gamez.station:saved';

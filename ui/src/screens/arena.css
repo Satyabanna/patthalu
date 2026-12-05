@@ -201,6 +201,46 @@
 .arena-race-token[data-side='1'] { background: var(--arena-yellow); }
 .arena-race-token[data-side='2'] { background: var(--arena-green); }
 .arena-race-token[data-side='3'] { background: var(--arena-blue); }
+
+.arena-points {
+  position: relative;
+  width: min(100%, 520px);
+  aspect-ratio: 1;
+  border-radius: 14px;
+  border: 1px solid #536d60;
+  background: radial-gradient(ellipse at 50% 38%, #264638, #162a27 70%);
+  container-type: inline-size;
+}
+.arena-points[data-hunt='true'] { background: radial-gradient(ellipse at 49% 38%, #523928, #282a23 75%); border-color: #735f45; }
+.station .arena-points__lines { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #a0c5a8; stroke-width: .48; opacity: .65; }
+.arena-points[data-hunt='true'] .arena-points__lines { stroke: #edca9a; }
+.arena-points__point {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 8%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  transform: translate(-50%, -50%);
+  color: #162623;
+  font-weight: 850;
+}
+.arena-points[data-hunt='true'] .arena-points__point { width: 7%; }
+.arena-points__point:disabled { opacity: 1; }
+.arena-points__point::before { content: ''; position: absolute; width: 29%; aspect-ratio: 1; background: #809f8a; border: 1px solid #20392d; border-radius: 50%; }
+.arena-points__point[data-target='true']::before { background: #dafea4; box-shadow: 0 0 0 3px #cee88744; }
+.arena-points__point[data-side]::before { width: 82%; background: #8edec1; box-shadow: inset 0 -3px #0004, 0 2px 4px #0009; }
+.arena-points__point[data-side='1']::before { background: #ed8e7d; }
+.arena-points[data-hunt='true'] .arena-points__point[data-side='0']::before { background: #f4e6c7; }
+.arena-points[data-hunt='true'] .arena-points__point[data-side='1']::before { background: #e9a750; }
+.arena-points__point span { position: relative; font-size: clamp(9px, 3.5cqw, 16px); }
+.arena-points__point:is([aria-pressed='true'], [data-last='true']) { outline: 1px solid #e3f8ae; }
+.arena-points__point[data-target='true'][data-side] { outline: 2px solid #ffc68e; }
+.arena-player-dot[data-game='tigers-and-goats'][data-side='0'] { background: #f4e6c7; }
+.arena-player-dot[data-game='tigers-and-goats'][data-side='1'] { background: #e9a750; }
 @media (max-width: 690px) {
   .arena-main { padding-inline: 12px; }
   .arena-match { grid-template-columns: 1fr; }

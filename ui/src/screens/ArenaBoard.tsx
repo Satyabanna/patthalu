@@ -3,6 +3,7 @@ import { Color, progressToAbsolute, SAFE_SQUARES, START_INDICES, TokenId } from 
 import { Square } from 'chess.js';
 import { ArenaAction, ArenaState, chessTargets, gridTargets, loadChess } from '@engine/arena/games';
 import { CheckersBoard, DotsBoard, SnakesBoard } from './ClassicBoards';
+import { PointBoard } from './PointBoard';
 
 type Props<S = ArenaState> = { state: S; enabled: boolean; onMove: (action: ArenaAction) => void };
 const PIECES = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' };
@@ -156,5 +157,6 @@ export function ArenaBoard({ state, enabled, onMove, seat }: Props & { seat: num
   if (state.game === 'checkers') return <CheckersBoard state={state} enabled={enabled} onMove={onMove} seat={seat} />;
   if (state.game === 'dots-and-boxes') return <DotsBoard state={state} enabled={enabled} onMove={onMove} />;
   if (state.game === 'snakes-and-ladders') return <SnakesBoard state={state} enabled={enabled} onMove={onMove} />;
+  if ('points' in state) return <PointBoard state={state} enabled={enabled} onMove={onMove} />;
   return <GridBoard state={state} enabled={enabled} onMove={onMove} />;
 }

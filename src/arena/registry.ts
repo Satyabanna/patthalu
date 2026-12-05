@@ -1,4 +1,4 @@
-const ARENA_GAMES = ['chess', 'ludo', 'four-in-a-row', 'reversi', 'tic-tac-toe', 'checkers', 'snakes-and-ladders', 'dots-and-boxes'] as const;
+const ARENA_GAMES = ['chess', 'ludo', 'four-in-a-row', 'reversi', 'tic-tac-toe', 'checkers', 'snakes-and-ladders', 'dots-and-boxes', 'navakankari', 'tigers-and-goats'] as const;
 export type ArenaGame = (typeof ARENA_GAMES)[number];
 
 export function isArenaGame(value: string): value is ArenaGame {
